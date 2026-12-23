@@ -1,5 +1,5 @@
 ---
-description: "Qoder security scanning. Load before any qodersec use, even from memory or for -h/--help. Use for /security-scan, L2 lightweight/L3 deep security review, L4 full-repo/path cloud scans, cloud scan status/results, or code handoff: push, PR/MR, merge, publish, release, deploy, remote setup for push."
+description: "Qoder security scanning. Load before any qodersec use, even from memory or for -h/--help. Use for /security-scan, L2 lightweight/L3 deep security review, L4 full-repo/path cloud scans, cloud scan status/results, or these code handoffs: PR/MR, merge, publish, release, deploy."
 name: security-scan
 ---
 
@@ -25,7 +25,8 @@ Use the first matching route. Do not show the fixed mode picker when the user ha
 4. An explicit lightweight or L2 lightweight request uses the explicit L2 lightweight gate.
 5. An explicit deep, commit-range, committed-change, release security check, or L3 deep request uses the explicit L3 deep gate.
 6. A bare `/security-scan`, or a security-scan request with no mode or scope, uses the fixed mode picker.
-7. A direct request such as `push`, `git push`, `push it`, `publish`, `open a PR/MR`, `merge`, `release`, `deploy`, remote-for-push setup, or another committed-code handoff that is not itself an explicit security request uses the implicit L3 deep handoff gate.
+7. A request only to push (including committing or setting up a remote for that push) does not use the implicit L3 deep handoff gate. Do not ask whether to scan or run a manual review for that request. Push-triggered review is handled by the Bash `PostToolUse` hook for `git push`.
+8. A direct request to `publish`, `open a PR/MR`, `merge`, `release`, or `deploy` that is not itself an explicit security request uses the implicit L3 deep handoff gate for that action, not for any `git push` needed along the way.
 
 Full-repository and named-path cloud scans, and result queries for them, are independent of the L2 lightweight/L3 deep switches. Never resolve L2 lightweight/L3 deep settings for an explicit cloud scope scan or a result query.
 
@@ -248,15 +249,15 @@ On success with no findings, simply state that no security issues were found. On
 This workflow has two separate user decisions: a pre-scan **scan gate** and, only if findings are returned, a post-findings **remediation gate**. Never merge them.
 
 1. Resolve settings first. If `l3_enabled=false` or settings resolution fails, remain completely silent about security and continue the handoff.
-2. Make sure all changes intended for the handoff are committed before asking. If this flow creates a commit, ask after that commit and before checking remotes, adding a remote, running `git remote`, pushing, opening a PR/MR, merging, releasing, or deploying.
-3. Do not combine commit and handoff in one Bash command. A command such as `git add ... && git commit ... && git push` is forbidden for this workflow because it skips the scan gate. Commit first, then stop at the scan gate before any push/PR/MR/merge/release/deploy command.
+2. Make sure all changes intended for the handoff are committed before asking. If this flow creates a commit, ask after that commit and before publishing, opening a PR/MR, merging, releasing, or deploying.
+3. Do not combine commit and the gated handoff action in one Bash command. Commit first, then stop at the scan gate before that action. If the handoff also needs a `git push`, leave push-triggered review to the Bash hook; do not ask separately for the push.
 4. Immediately use `AskUserQuestion`. Its first question object must include a non-empty `question` field that asks whether to run an L3 deep security scan before continuing the handoff. Offer exactly:
    - **Run L3 deep security review** — run the L3 deep committed-change review before handoff.
    - **Skip scan and continue** — skip it and resume the original handoff.
 5. If the user skips, do not run L3 deep and do not write persistent skip state. Enter `SCAN_SKIPPED_FOR_CURRENT_HANDOFF` and continue. Do not ask again for the same commit set in that handoff. A newly created commit clears this in-memory state.
 6. If the user approves, silently run the explicit L3 deep command. The next user-facing content is either the no-findings statement or all findings followed by the remediation gate.
 
-If a handoff progress update is necessary before the commit, use plain product language such as: "I'll commit the changes, then ask whether to run an L3 deep security scan before pushing to the remote."
+If a handoff progress update is necessary before the commit, use plain product language such as: "I'll commit the changes, then ask whether to run an L3 deep security scan before opening the PR."
 
 ## Mandatory issues/findings-first remediation gate
 

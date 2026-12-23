@@ -17,7 +17,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${QODER_PLUGIN_ROOT}/bin/qodersec-launch.cmd\" review --platform=qoder --mode=hook --layer=l1"
+            "command": "\"${QODER_PLUGIN_ROOT}/bin/qodersec-launch.cmd\" review --platform=qoder --mode=hook --layer=l1",
+            "timeout": 60
           }
         ],
         "matcher": "Edit|Write|MultiEdit|NotebookEdit"
